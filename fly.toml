@@ -1,9 +1,11 @@
-# fly.toml app configuration file generated for reelo-api on 2026-02-01T15:06:53+01:00
+# Production gateway on Fly.io: app mh-gateway, account maksymnezhurin@gmail.com.
+# Deploy by hand: `fly deploy` from services/gateway. Secrets: `fly secrets list`
+# (AUTH_SERVICE_URL, CAR_SERVICE_URL, JWT_ACCESS_SECRET, GATEWAY_INTERNAL_SECRET).
 #
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
 
-app = 'reelo-api'
+app = 'mh-gateway'
 primary_region = 'fra'
 
 [build]
@@ -12,7 +14,7 @@ primary_region = 'fra'
 [env]
   NODE_ENV = 'production'
   PORT = '8080'
-  USER_SERVICE_URL = 'https://reelo-auth.fly.dev'
+  USER_SERVICE_URL = 'https://mh-auth-service.fly.dev'
 
 [http_service]
   internal_port = 8080
