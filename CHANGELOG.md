@@ -1,3 +1,10 @@
+# [1.9.0](https://github.com/maksym-nezhurin/gateway/compare/v1.8.0...v1.9.0) (2026-12-23)
+
+
+### Features
+
+* **cars:** pass the admin's countries to car-service admin routes ([a50982a](https://github.com/maksym-nezhurin/gateway/commit/a50982a74cd8edd164413be836f064f8d963cb0c))
+
 # [1.8.0](https://github.com/maksym-nezhurin/gateway/compare/v1.7.0...v1.8.0) (2026-12-23)
 
 
