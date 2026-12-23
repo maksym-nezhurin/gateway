@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/maksym-nezhurin/gateway/compare/v1.6.0...v1.7.0) (2026-12-23)
+
+
+### Features
+
+* **gateway:** x-organization-roles on workshop routes, staff gate on /v1/admin (AUT-146) ([a8852a2](https://github.com/maksym-nezhurin/gateway/commit/a8852a2a247f1431baf8a4aed22a31a562d10e00))
+
 # [1.6.0](https://github.com/maksym-nezhurin/gateway/compare/v1.5.0...v1.6.0) (2026-10-27)
 
 
