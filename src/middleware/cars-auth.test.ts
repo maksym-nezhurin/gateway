@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Request } from 'express';
 import {
+  canModerateCars,
   isAdminCarsRoute,
   isInternalCatalogExportRoute,
   isProtectedCarsRoute,
@@ -111,5 +112,16 @@ describe('isProtectedCarsRoute', () => {
   it('does not mistake a single-segment PATCH/DELETE on /catalog itself for an ownership route', () => {
     // No such route exists in car-service, but the regex guard must not misfire on it.
     assert.equal(isProtectedCarsRoute(mockReq('PATCH', '/catalog')), false);
+  });
+});
+
+describe('canModerateCars (AUT-147)', () => {
+  it('admits the roles that can moderate catalog or service history', () => {
+    assert.equal(canModerateCars(['USER', 'SUPER_ADMIN']), true);
+    assert.equal(canModerateCars(['ADMIN']), true);
+    assert.equal(canModerateCars(['MODERATOR']), true);
+    assert.equal(canModerateCars(['SUPPORT']), false);
+    assert.equal(canModerateCars(['USER', 'COMPANY_ADMIN']), false);
+    assert.equal(canModerateCars([]), false);
   });
 });
