@@ -4,7 +4,19 @@ import { config } from '../config/env';
 
 export type VerifiedIdentity = { userId: string; roles: string[] };
 
-const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
+import { PLATFORM_ROLE_PERMISSIONS, platformRolesFromClaims } from '../authz/authz';
+
+/**
+ * Roles that may reach car-service's admin routes: catalog and service-history
+ * moderation (ADR-002). SUPER_ADMIN, ADMIN and MODERATOR today; car-service checks
+ * the exact code per route (AUT-147).
+ */
+export function canModerateCars(roles: readonly string[]): boolean {
+  return platformRolesFromClaims(roles).some((role) => {
+    const codes = PLATFORM_ROLE_PERMISSIONS[role];
+    return codes.includes('admin.catalog.moderate') || codes.includes('admin.history.moderate');
+  });
+}
 
 /**
  * Ownership-scoped, admin, and ops catalog routes — everything else under /cars (catalog
@@ -77,7 +89,8 @@ export function verifyBearer(req: Request): VerifiedIdentity | null {
  * a verified JWT. Public routes (catalog browsing, single-car reads) work anonymously;
  * ownership routes (POST/PATCH/DELETE /cars, GET /cars/my) and
  * /cars/catalog/export/* require a valid token;
- * /cars/catalog/admin/* and /cars/admin/* additionally require the ADMIN or SUPER_ADMIN role.
+ * /cars/catalog/admin/* and /cars/admin/* additionally require a role that can moderate
+ * (SUPER_ADMIN, ADMIN, MODERATOR); car-service checks the exact permission per route.
  */
 export function carsAuthMiddleware(req: Request, res: Response, next: NextFunction) {
   delete req.headers['x-user-id'];
@@ -89,8 +102,8 @@ export function carsAuthMiddleware(req: Request, res: Response, next: NextFuncti
     if (!identity) {
       return res.status(401).json({ message: 'Missing or invalid authorization token' });
     }
-    if (isAdminCarsRoute(req) && !identity.roles.some((r) => ADMIN_ROLES.has(r))) {
-      return res.status(403).json({ message: 'Admin role required' });
+    if (isAdminCarsRoute(req) && !canModerateCars(identity.roles)) {
+      return res.status(403).json({ message: 'Moderator or admin role required' });
     }
   }
 
