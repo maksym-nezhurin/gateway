@@ -2,6 +2,7 @@ import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware';
 import { ROUTES } from '../constants/routes';
 import { config } from '../config/env';
 import { respondProxyUnavailable } from './proxy-error';
+import { ADMIN_COUNTRIES_HEADER } from './admin-countries';
 
 export const carProxy = createProxyMiddleware({
   target: config.carServiceUrl,
@@ -19,6 +20,10 @@ export const carProxy = createProxyMiddleware({
     }
     if (roles?.length) {
       proxyReq.setHeader('x-user-roles', roles.join(','));
+    }
+    const adminCountries = (req as any).adminCountries as string | undefined;
+    if (adminCountries !== undefined) {
+      proxyReq.setHeader(ADMIN_COUNTRIES_HEADER, adminCountries);
     }
     if (config.internalGatewaySecret) {
       proxyReq.setHeader('x-internal-gateway-secret', config.internalGatewaySecret);
