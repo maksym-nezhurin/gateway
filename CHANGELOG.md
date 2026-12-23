@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/maksym-nezhurin/gateway/compare/v1.7.0...v1.8.0) (2026-12-23)
+
+
+### Features
+
+* **gateway:** let moderators into car-service admin routes (AUT-147) ([a46f0a5](https://github.com/maksym-nezhurin/gateway/commit/a46f0a54349275c3730bbee99cff69b290763d74)), closes [car-service#38](https://github.com/car-service/issues/38)
+
 # [1.7.0](https://github.com/maksym-nezhurin/gateway/compare/v1.6.0...v1.7.0) (2026-12-23)
 
 
