@@ -2,8 +2,10 @@ import { Request, Response, NextFunction } from 'express';
 import { jwtMiddleware } from './jwt.middleware';
 import {
   MembershipUnavailableError,
-  resolveOrganizationIds,
+  resolveMemberships,
+  type Memberships,
 } from '../services/organization-membership';
+import type { OrgMembership } from '../authz/authz';
 
 /** GET /v1/garage/public-listings and /public-listings/:id — no auth */
 export function isPublicGarageRoute(req: Request): boolean {
@@ -22,24 +24,27 @@ export function isPartnerGarageRoute(req: Pick<Request, 'path'>): boolean {
 
 /**
  * car-service trusts identity headers verbatim, and the garage proxy forwards client
- * headers as-is. x-user-id is re-set from the verified token; x-organization-ids is
- * re-set from user-service on workshop routes only; x-user-roles is never set for garage
- * routes. A client-sent value of any of them must not reach car-service.
+ * headers as-is. x-user-id is re-set from the verified token; x-organization-ids and
+ * x-organization-roles are re-set from user-service on workshop routes only; x-user-roles
+ * is never set for garage routes. A client-sent value of any of them must not reach
+ * car-service.
  */
 export function stripClientIdentityHeaders(req: Pick<Request, 'headers'>): void {
   delete req.headers['x-user-id'];
   delete req.headers['x-user-roles'];
   delete req.headers['x-organization-ids'];
+  delete req.headers['x-organization-roles'];
 }
 
-type ResolveOrganizationIds = (userId: string, authorization: string) => Promise<string[]>;
+type ResolveMemberships = (userId: string, authorization: string) => Promise<Memberships>;
 
 /**
- * Workshop routes need at least one organization the user acts for. The ids ride on
- * the request to the proxy, which sets x-organization-ids; car-service then checks the
- * organization in the path against them.
+ * Workshop routes need at least one organization the user acts for. The ids and the
+ * user's role in each (AUT-146) ride on the request to the proxy, which sets
+ * x-organization-ids and x-organization-roles; car-service then checks the organization
+ * in the path, and the role, against them.
  */
-export function createPartnerMembershipStep(resolve: ResolveOrganizationIds = resolveOrganizationIds) {
+export function createPartnerMembershipStep(resolve: ResolveMemberships = resolveMemberships) {
   return async function partnerMembershipStep(req: Request, res: Response, next: NextFunction) {
     const userId = (req as Request & { userId?: string }).userId;
     const authorization = req.headers.authorization;
@@ -47,11 +52,16 @@ export function createPartnerMembershipStep(resolve: ResolveOrganizationIds = re
       return res.status(401).json({ message: 'Missing authorization token' });
     }
     try {
-      const organizationIds = await resolve(userId, authorization);
+      const { ids: organizationIds, roles: organizationRoles } = await resolve(userId, authorization);
       if (organizationIds.length === 0) {
         return res.status(403).json({ message: 'Not a member of any verified workshop' });
       }
-      (req as Request & { organizationIds?: string[] }).organizationIds = organizationIds;
+      const target = req as Request & {
+        organizationIds?: string[];
+        organizationRoles?: OrgMembership[];
+      };
+      target.organizationIds = organizationIds;
+      target.organizationRoles = organizationRoles;
       return next();
     } catch (err) {
       if (err instanceof MembershipUnavailableError) {

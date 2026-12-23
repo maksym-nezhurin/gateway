@@ -49,7 +49,7 @@ export function isInternalCatalogExportRoute(req: Pick<Request, 'path'>): boolea
   return (req.path ?? '').startsWith('/catalog/export');
 }
 
-function verifyBearer(req: Request): VerifiedIdentity | null {
+export function verifyBearer(req: Request): VerifiedIdentity | null {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ')
     ? authHeader.slice(7)
