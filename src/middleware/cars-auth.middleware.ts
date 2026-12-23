@@ -5,6 +5,11 @@ import { config } from '../config/env';
 export type VerifiedIdentity = { userId: string; roles: string[] };
 
 import { PLATFORM_ROLE_PERMISSIONS, platformRolesFromClaims } from '../authz/authz';
+import {
+  ADMIN_COUNTRIES_HEADER,
+  AdminCountriesUnavailableError,
+  resolveAdminCountries,
+} from '../services/admin-countries';
 
 /**
  * Roles that may reach car-service's admin routes: catalog and service-history
@@ -83,34 +88,64 @@ export function verifyBearer(req: Request): VerifiedIdentity | null {
   }
 }
 
+type ResolveAdminCountries = (userId: string, authorization: string) => Promise<string>;
+
+export type CarsRequest = Request & {
+  userId?: string;
+  userRoles?: string[];
+  /** x-admin-countries for car-service, set only on admin routes (AUT-148). */
+  adminCountries?: string;
+};
+
 /**
- * car-service trusts x-user-id / x-user-roles verbatim from whatever hits it, so this is
- * the only place those headers may be set — always stripped first, then re-set only from
- * a verified JWT. Public routes (catalog browsing, single-car reads) work anonymously;
- * ownership routes (POST/PATCH/DELETE /cars, GET /cars/my) and
- * /cars/catalog/export/* require a valid token;
- * /cars/catalog/admin/* and /cars/admin/* additionally require a role that can moderate
- * (SUPER_ADMIN, ADMIN, MODERATOR); car-service checks the exact permission per route.
+ * car-service trusts x-user-id / x-user-roles / x-admin-countries verbatim from whatever
+ * hits it, so this is the only place those headers may be set: always stripped first,
+ * then re-set only from a verified JWT. Public routes (catalog browsing, single-car reads)
+ * work anonymously; ownership routes (POST/PATCH/DELETE /cars, GET /cars/my) and
+ * /cars/catalog/export/* require a valid token; /cars/catalog/admin/* and /cars/admin/*
+ * additionally require a role that can moderate (SUPER_ADMIN, ADMIN, MODERATOR), and get
+ * the admin's countries per code from user-service. car-service checks the exact
+ * permission per route, and the country where the row has one.
  */
-export function carsAuthMiddleware(req: Request, res: Response, next: NextFunction) {
-  delete req.headers['x-user-id'];
-  delete req.headers['x-user-roles'];
+export function createCarsAuthMiddleware(resolve: ResolveAdminCountries = resolveAdminCountries) {
+  return function carsAuthMiddleware(req: Request, res: Response, next: NextFunction) {
+    delete req.headers['x-user-id'];
+    delete req.headers['x-user-roles'];
+    delete req.headers[ADMIN_COUNTRIES_HEADER];
 
-  const identity = verifyBearer(req);
+    const identity = verifyBearer(req);
+    const target = req as CarsRequest;
 
-  if (isProtectedCarsRoute(req)) {
-    if (!identity) {
-      return res.status(401).json({ message: 'Missing or invalid authorization token' });
+    if (isProtectedCarsRoute(req)) {
+      if (!identity) {
+        return res.status(401).json({ message: 'Missing or invalid authorization token' });
+      }
+      if (isAdminCarsRoute(req) && !canModerateCars(identity.roles)) {
+        return res.status(403).json({ message: 'Moderator or admin role required' });
+      }
     }
-    if (isAdminCarsRoute(req) && !canModerateCars(identity.roles)) {
-      return res.status(403).json({ message: 'Moderator or admin role required' });
+
+    if (identity) {
+      target.userId = identity.userId;
+      target.userRoles = identity.roles;
     }
-  }
 
-  if (identity) {
-    (req as Request & { userId?: string; userRoles?: string[] }).userId = identity.userId;
-    (req as Request & { userId?: string; userRoles?: string[] }).userRoles = identity.roles;
-  }
+    if (!identity || !isAdminCarsRoute(req)) return next();
 
-  next();
+    resolve(identity.userId, req.headers.authorization ?? '').then(
+      (countries) => {
+        target.adminCountries = countries;
+        next();
+      },
+      (err) => {
+        if (err instanceof AdminCountriesUnavailableError) {
+          res.status(503).json({ message: 'Admin permissions are temporarily unavailable' });
+          return;
+        }
+        next(err);
+      },
+    );
+  };
 }
+
+export const carsAuthMiddleware = createCarsAuthMiddleware();
