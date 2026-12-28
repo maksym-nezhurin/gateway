@@ -26,5 +26,10 @@ export const config = {
   /** Outage answers in a row before a service's circuit breaker opens (AUT-9). */
   circuitFailureThreshold: Number(process.env.CIRCUIT_FAILURE_THRESHOLD) > 0 ? Number(process.env.CIRCUIT_FAILURE_THRESHOLD) : 3,
   /** How long an open breaker refuses requests before letting one trial through. */
+  /**
+   * Demo accounts (token claim `demo`) may only read (AUT-89). Off on a staging gateway,
+   * where the same accounts are full-access testers (AUT-91).
+   */
+  demoReadOnly: process.env.DEMO_READ_ONLY !== 'false',
   circuitOpenMs: Number(process.env.CIRCUIT_OPEN_MS) > 0 ? Number(process.env.CIRCUIT_OPEN_MS) : 30_000,
 };
