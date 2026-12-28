@@ -1,3 +1,10 @@
+# [1.12.0](https://github.com/maksym-nezhurin/gateway/compare/v1.11.0...v1.12.0) (2026-12-28)
+
+
+### Features
+
+* **admin:** fill a demo account's garage from the admin app ([18a0394](https://github.com/maksym-nezhurin/gateway/commit/18a03945b46ebe798a81f2baa3922f559da6ee4a))
+
 # [1.11.0](https://github.com/maksym-nezhurin/gateway/compare/v1.10.0...v1.11.0) (2026-12-28)
 
 
