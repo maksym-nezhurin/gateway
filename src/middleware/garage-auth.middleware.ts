@@ -24,10 +24,11 @@ export function isPartnerGarageRoute(req: Pick<Request, 'path'>): boolean {
 
 /**
  * car-service trusts identity headers verbatim, and the garage proxy forwards client
- * headers as-is. x-user-id is re-set from the verified token; x-organization-ids and
- * x-organization-roles are re-set from user-service on workshop routes only; x-user-roles
- * is never set for garage routes. A client-sent value of any of them must not reach
- * car-service.
+ * headers as-is. x-user-id is re-set from the verified token; x-organization-roles is
+ * re-set from user-service on workshop routes only; x-user-roles is never set for garage
+ * routes. A client-sent value of any of them must not reach car-service. The gateway no
+ * longer sends x-organization-ids, but still strips it, so no car-service build that
+ * reads it can be fed one by a client.
  */
 export function stripClientIdentityHeaders(req: Pick<Request, 'headers'>): void {
   delete req.headers['x-user-id'];
@@ -39,10 +40,10 @@ export function stripClientIdentityHeaders(req: Pick<Request, 'headers'>): void 
 type ResolveMemberships = (userId: string, authorization: string) => Promise<Memberships>;
 
 /**
- * Workshop routes need at least one organization the user acts for. The ids and the
- * user's role in each (AUT-146) ride on the request to the proxy, which sets
- * x-organization-ids and x-organization-roles; car-service then checks the organization
- * in the path, and the role, against them.
+ * Workshop routes need at least one organization the user acts for. The organizations and
+ * the user's role in each (AUT-146) ride on the request to the proxy, which sets
+ * x-organization-roles; car-service then checks the organization in the path, and the
+ * role, against it.
  */
 export function createPartnerMembershipStep(resolve: ResolveMemberships = resolveMemberships) {
   return async function partnerMembershipStep(req: Request, res: Response, next: NextFunction) {
@@ -52,16 +53,12 @@ export function createPartnerMembershipStep(resolve: ResolveMemberships = resolv
       return res.status(401).json({ message: 'Missing authorization token' });
     }
     try {
-      const { ids: organizationIds, roles: organizationRoles } = await resolve(userId, authorization);
-      if (organizationIds.length === 0) {
+      const organizationRoles = await resolve(userId, authorization);
+      if (organizationRoles.length === 0) {
         return res.status(403).json({ message: 'Not a member of any verified workshop' });
       }
-      const target = req as Request & {
-        organizationIds?: string[];
-        organizationRoles?: OrgMembership[];
-      };
-      target.organizationIds = organizationIds;
-      target.organizationRoles = organizationRoles;
+      (req as Request & { organizationRoles?: OrgMembership[] }).organizationRoles =
+        organizationRoles;
       return next();
     } catch (err) {
       if (err instanceof MembershipUnavailableError) {
