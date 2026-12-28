@@ -18,4 +18,13 @@ export const config = {
    * match car-service's GATEWAY_INTERNAL_SECRET. Empty in dev = header omitted.
    */
   internalGatewaySecret: process.env.GATEWAY_INTERNAL_SECRET || '',
+  /**
+   * How long a proxied request may wait for a backend (AUT-9). 30 s: a Fly machine that
+   * wakes from sleep needs 20–30 s, and some car-service requests upload to Cloudinary.
+   */
+  upstreamTimeoutMs: Number(process.env.UPSTREAM_TIMEOUT_MS) > 0 ? Number(process.env.UPSTREAM_TIMEOUT_MS) : 30_000,
+  /** Outage answers in a row before a service's circuit breaker opens (AUT-9). */
+  circuitFailureThreshold: Number(process.env.CIRCUIT_FAILURE_THRESHOLD) > 0 ? Number(process.env.CIRCUIT_FAILURE_THRESHOLD) : 3,
+  /** How long an open breaker refuses requests before letting one trial through. */
+  circuitOpenMs: Number(process.env.CIRCUIT_OPEN_MS) > 0 ? Number(process.env.CIRCUIT_OPEN_MS) : 30_000,
 };

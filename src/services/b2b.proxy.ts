@@ -10,8 +10,7 @@ export const companiesProxy = createProxyMiddleware({
   pathRewrite: {
     [`^${ROUTES.COMPANIES}`]: '/api/v1/companies',
   },
-  timeout: 30_000,
-  proxyTimeout: 30_000,
+  proxyTimeout: config.upstreamTimeoutMs,
   onProxyReq: (proxyReq, req) => {
     fixRequestBody(proxyReq, req);
   },
@@ -25,8 +24,7 @@ export const draftCompaniesProxy = createProxyMiddleware({
   pathRewrite: {
     [`^${ROUTES.DRAFT_COMPANIES}`]: '/api/v1/draft-companies',
   },
-  timeout: 30_000,
-  proxyTimeout: 30_000,
+  proxyTimeout: config.upstreamTimeoutMs,
   onProxyReq: (proxyReq, req) => {
     fixRequestBody(proxyReq, req);
   },
@@ -40,8 +38,7 @@ export const partnersProxy = createProxyMiddleware({
   pathRewrite: {
     [`^${ROUTES.PARTNERS}`]: '/api/v1/partners',
   },
-  timeout: 30_000,
-  proxyTimeout: 30_000,
+  proxyTimeout: config.upstreamTimeoutMs,
   onProxyReq: (proxyReq, req) => {
     fixRequestBody(proxyReq, req);
   },

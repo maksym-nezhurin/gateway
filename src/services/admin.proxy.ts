@@ -10,8 +10,7 @@ export const adminProxy = createProxyMiddleware({
   pathRewrite: {
     [`^${ROUTES.ADMIN}`]: '/api/v1/admin',
   },
-  timeout: 30_000,
-  proxyTimeout: 30_000,
+  proxyTimeout: config.upstreamTimeoutMs,
   onProxyReq: (proxyReq, req) => {
     fixRequestBody(proxyReq, req);
   },
