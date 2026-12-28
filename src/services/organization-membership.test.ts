@@ -5,34 +5,8 @@ import { join } from 'node:path';
 import { authzCopyIsIntact } from '../authz/authz-integrity';
 import {
   createMembershipResolver,
-  organizationIdsFromCompanies,
   organizationRolesFromCompanies,
 } from './organization-membership';
-
-describe('organizationIdsFromCompanies', () => {
-  it('keeps only ACTIVE companies that have an organization', () => {
-    assert.deepEqual(
-      organizationIdsFromCompanies([
-        { status: 'ACTIVE', organization: { id: 'org-1' } },
-        { status: 'PENDING_REVIEW', organization: { id: 'org-2' } },
-        { status: 'SUSPENDED', organization: { id: 'org-3' } },
-        { status: 'ACTIVE', organization: null },
-        { status: 'ACTIVE' },
-        { status: 'ACTIVE', organization: { id: 'org-1' } },
-      ]),
-      ['org-1'],
-    );
-  });
-
-  it('accepts a { data } envelope and ignores anything else', () => {
-    assert.deepEqual(
-      organizationIdsFromCompanies({ data: [{ status: 'ACTIVE', organization: { id: 'org-9' } }] }),
-      ['org-9'],
-    );
-    assert.deepEqual(organizationIdsFromCompanies(null), []);
-    assert.deepEqual(organizationIdsFromCompanies({ message: 'nope' }), []);
-  });
-});
 
 describe('createMembershipResolver', () => {
   it('caches per user until the TTL passes', async () => {
@@ -41,21 +15,21 @@ describe('createMembershipResolver', () => {
     const resolve = createMembershipResolver(
       async () => {
         calls += 1;
-        return [{ status: 'ACTIVE', organization: { id: `org-${calls}` } }];
+        return [{ status: 'ACTIVE', organization: { id: `org-${calls}` }, memberRole: 'OWNER' }];
       },
       60_000,
       () => clock,
     );
 
-    assert.deepEqual((await resolve('user-1', 'Bearer a')).ids, ['org-1']);
-    assert.deepEqual((await resolve('user-1', 'Bearer a')).ids, ['org-1']);
+    assert.deepEqual((await resolve('user-1', 'Bearer a')).map((m) => m.organizationId), ['org-1']);
+    assert.deepEqual((await resolve('user-1', 'Bearer a')).map((m) => m.organizationId), ['org-1']);
     assert.equal(calls, 1);
 
-    assert.deepEqual((await resolve('user-2', 'Bearer b')).ids, ['org-2']);
+    assert.deepEqual((await resolve('user-2', 'Bearer b')).map((m) => m.organizationId), ['org-2']);
     assert.equal(calls, 2);
 
     clock += 60_001;
-    assert.deepEqual((await resolve('user-1', 'Bearer a')).ids, ['org-3']);
+    assert.deepEqual((await resolve('user-1', 'Bearer a')).map((m) => m.organizationId), ['org-3']);
     assert.equal(calls, 3);
   });
 
@@ -63,11 +37,11 @@ describe('createMembershipResolver', () => {
     let fail = true;
     const resolve = createMembershipResolver(async () => {
       if (fail) throw new Error('down');
-      return [{ status: 'ACTIVE', organization: { id: 'org-1' } }];
+      return [{ status: 'ACTIVE', organization: { id: 'org-1' }, memberRole: 'OWNER' }];
     });
     await assert.rejects(resolve('user-1', 'Bearer a'));
     fail = false;
-    assert.deepEqual((await resolve('user-1', 'Bearer a')).ids, ['org-1']);
+    assert.deepEqual((await resolve('user-1', 'Bearer a')).map((m) => m.organizationId), ['org-1']);
   });
 });
 
@@ -101,14 +75,16 @@ describe('organizationRolesFromCompanies (AUT-146)', () => {
     );
   });
 
-  it('the resolver returns ids and roles together', async () => {
+  it('the resolver returns each organization with its role, and leaves out a company without one', async () => {
     const resolve = createMembershipResolver(async () => [
       { status: 'ACTIVE', organization: { id: 'org-1' }, memberRole: 'MANAGER' },
+      // An active member without a known role used to count as OWNER through
+      // x-organization-ids; now it is no membership at all.
+      { status: 'ACTIVE', organization: { id: 'org-2' } },
     ]);
-    assert.deepEqual(await resolve('user-1', 'Bearer a'), {
-      ids: ['org-1'],
-      roles: [{ organizationId: 'org-1', role: 'MANAGER' }],
-    });
+    assert.deepEqual(await resolve('user-1', 'Bearer a'), [
+      { organizationId: 'org-1', role: 'MANAGER' },
+    ]);
   });
 });
 

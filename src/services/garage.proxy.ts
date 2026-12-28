@@ -17,13 +17,8 @@ export const garageProxy = createProxyMiddleware({
     if (userId) {
       proxyReq.setHeader('x-user-id', userId);
     }
-    // Workshop routes only (set by garageAuthMiddleware from user-service, AUT-81).
-    const organizationIds = (req as { organizationIds?: string[] }).organizationIds;
-    if (organizationIds?.length) {
-      // Kept for one release while car-service moves to x-organization-roles (AUT-147).
-      proxyReq.setHeader('x-organization-ids', organizationIds.join(','));
-    }
-    // orgId:ROLE pairs (AUT-146), from user-service, after client copies were stripped.
+    // Workshop routes only: orgId:ROLE pairs (AUT-81, AUT-146), set by garageAuthMiddleware
+    // from user-service after client copies were stripped.
     const organizationRoles = (req as { organizationRoles?: OrgMembership[] }).organizationRoles;
     if (organizationRoles?.length) {
       proxyReq.setHeader('x-organization-roles', formatOrganizationRoles(organizationRoles));

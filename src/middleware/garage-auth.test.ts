@@ -65,7 +65,7 @@ describe('workshop routes (AUT-81)', () => {
   type Captured = { status?: number; body?: unknown; nextCalled: boolean; nextArg?: unknown };
 
   async function run(
-    resolve: (userId: string, auth: string) => Promise<{ ids: string[]; roles: { organizationId: string; role: 'OWNER' | 'MANAGER' | 'STAFF' }[] }>,
+    resolve: (userId: string, auth: string) => Promise<{ organizationId: string; role: 'OWNER' | 'MANAGER' | 'STAFF' }[]>,
     req: Record<string, unknown>,
   ): Promise<Captured & { req: Record<string, unknown> }> {
     const captured: Captured = { nextCalled: false };
@@ -100,15 +100,15 @@ describe('workshop routes (AUT-81)', () => {
     const out = await run(async (userId, auth) => {
       assert.equal(userId, 'user-1');
       assert.equal(auth, 'Bearer t');
-      return { ids: ['org-1', 'org-2'], roles };
+      return roles;
     }, authed());
     assert.equal(out.nextCalled, true);
-    assert.deepEqual(out.req.organizationIds, ['org-1', 'org-2']);
     assert.deepEqual(out.req.organizationRoles, roles);
+    assert.equal(out.req.organizationIds, undefined);
   });
 
   it('answers 403 when the user acts for no workshop', async () => {
-    const out = await run(async () => ({ ids: [], roles: [] }), authed());
+    const out = await run(async () => [], authed());
     assert.equal(out.status, 403);
     assert.equal(out.nextCalled, false);
   });
@@ -122,7 +122,9 @@ describe('workshop routes (AUT-81)', () => {
   });
 
   it('answers 401 without a verified user', async () => {
-    const out = await run(async () => ({ ids: ['org-1'], roles: [] }), { headers: {} });
+    const out = await run(async () => [{ organizationId: 'org-1', role: 'OWNER' as const }], {
+      headers: {},
+    });
     assert.equal(out.status, 401);
   });
 });
