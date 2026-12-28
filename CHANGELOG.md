@@ -1,3 +1,10 @@
+# [1.11.0](https://github.com/maksym-nezhurin/gateway/compare/v1.10.0...v1.11.0) (2026-12-28)
+
+
+### Features
+
+* **auth:** demo accounts are read-only ([496c2d3](https://github.com/maksym-nezhurin/gateway/commit/496c2d318658165b62799533e6a2711cda45f34a))
+
 # [1.10.0](https://github.com/maksym-nezhurin/gateway/compare/v1.9.1...v1.10.0) (2026-12-28)
 
 
