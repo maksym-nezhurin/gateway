@@ -1,3 +1,10 @@
+# [1.10.0](https://github.com/maksym-nezhurin/gateway/compare/v1.9.1...v1.10.0) (2026-12-28)
+
+
+### Features
+
+* **proxy:** circuit breaker per backend service (AUT-9) ([06ccd99](https://github.com/maksym-nezhurin/gateway/commit/06ccd997ce837f48b4ea788e58fb1def1803ddc2))
+
 ## [1.9.1](https://github.com/maksym-nezhurin/gateway/compare/v1.9.0...v1.9.1) (2026-12-28)
 
 
