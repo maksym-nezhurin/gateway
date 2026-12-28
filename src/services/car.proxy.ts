@@ -7,6 +7,10 @@ import { ADMIN_COUNTRIES_HEADER } from './admin-countries';
 export const carProxy = createProxyMiddleware({
   target: config.carServiceUrl,
   changeOrigin: true,
+  // Before AUT-9 car proxies had no timeout and hung as long as the upstream did.
+  // Only proxyTimeout: a client-socket `timeout` of the same length closed the client
+  // connection before the 503 could be sent.
+  proxyTimeout: config.upstreamTimeoutMs,
   pathRewrite: { [`^${ROUTES.CARS}`]: '/api/cars' },
   onProxyReq: (proxyReq, req) => {
     const userId = (req as any).userId;

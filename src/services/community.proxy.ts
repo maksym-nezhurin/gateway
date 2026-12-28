@@ -10,8 +10,7 @@ export const communityProxy = createProxyMiddleware({
   pathRewrite: {
     [`^${ROUTES.COMMUNITY}`]: '/api/v1/community',
   },
-  timeout: 30_000,
-  proxyTimeout: 30_000,
+  proxyTimeout: config.upstreamTimeoutMs,
   onProxyReq: (proxyReq, req) => {
     fixRequestBody(proxyReq, req);
   },

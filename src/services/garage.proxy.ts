@@ -7,6 +7,10 @@ import { formatOrganizationRoles, type OrgMembership } from '../authz/authz';
 export const garageProxy = createProxyMiddleware({
   target: config.carServiceUrl,
   changeOrigin: true,
+  // Before AUT-9 car proxies had no timeout and hung as long as the upstream did.
+  // Only proxyTimeout: a client-socket `timeout` of the same length closed the client
+  // connection before the 503 could be sent.
+  proxyTimeout: config.upstreamTimeoutMs,
   pathRewrite: { [`^${ROUTES.GARAGE}`]: '/api/garage' },
   onProxyReq: (proxyReq, req) => {
     const userId = (req as { userId?: string }).userId;

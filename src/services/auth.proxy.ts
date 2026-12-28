@@ -10,8 +10,7 @@ export const authProxy = createProxyMiddleware({
   pathRewrite: {
     [`^${ROUTES.AUTH}`]: '/api/v1/auth',
   },
-  timeout: 30_000,
-  proxyTimeout: 30_000,
+  proxyTimeout: config.upstreamTimeoutMs,
   onProxyReq: (proxyReq, req) => {
     fixRequestBody(proxyReq, req);
   },
