@@ -1,3 +1,10 @@
+## [1.9.1](https://github.com/maksym-nezhurin/gateway/compare/v1.9.0...v1.9.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **garage:** stop sending x-organization-ids to car-service ([84a268e](https://github.com/maksym-nezhurin/gateway/commit/84a268ea35cbc1e7106dd14066a861398c4e59d1)), closes [car-service#41](https://github.com/car-service/issues/41)
+
 # [1.9.0](https://github.com/maksym-nezhurin/gateway/compare/v1.8.0...v1.9.0) (2026-12-23)
 
 
